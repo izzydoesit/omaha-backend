@@ -1,0 +1,6 @@
+CREATE TABLE hands (
+    id BIGSERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    cards TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

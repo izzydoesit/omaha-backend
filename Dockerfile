@@ -1,5 +1,5 @@
 # Start from the official Go image
-FROM golang:1.21-alpine AS build
+FROM golang:1.24-alpine AS build
 
 # Set environment
 WORKDIR /app
@@ -28,7 +28,7 @@ COPY --from=build /app/omaha-server .
 # Copy .env if you want (for local/dev)
 # COPY .env .
 
-EXPOSE 3000
+EXPOSE 8080
 
 # Start!
 CMD ["./omaha-server"]
