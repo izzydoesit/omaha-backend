@@ -28,7 +28,6 @@ type HandsHandler struct {
 // @Router /api/hands [post]
 func (h *HandsHandler) CreateHand(c *fiber.Ctx) error {
 	var req []struct {
-		UserID string `json:"user_id"`
 		Cards []string `json:"cards"`
 	}
 
@@ -36,13 +35,17 @@ func (h *HandsHandler) CreateHand(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request"})
 	}
 
+	// After parsing JWT
+	claims := c.Locals("user").(map[string]interface{})
+	userID := claims["sub"].(string) // "sub" is standard for user ID in JWT
+
 	var created []models.Hand
 	for _, handReq := range req {
 		if len(handReq.Cards) != 4 {
 			continue // skip invalid hands
 		}
 		hand := models.Hand{
-			UserID: handReq.UserID,
+			UserID: userID,
 			Cards: strings.Join(handReq.Cards, ","),  // e.g. "As,Kd,7c,3h"
 			CreatedAt: time.Now(),
 		}
@@ -79,4 +82,39 @@ func (h *HandsHandler) ListHands(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get hands"})
 	}
 	return c.JSON(hands)
+}
+
+// GetTrainingStats handles GET /api/stats?user_id=...&days=7
+// @Summary Get training statistics for a user
+// @Description Get aggregated training statistics with optional time range filter
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param user_id query string true "User ID"
+// @Param days query int false "Number of days to look back (default: 7)"
+// @Success 200 {object} services.TrainingStats
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /api/stats [get]
+func (h *HandsHandler) GetTrainingStats(c *fiber.Ctx) error {
+	userID := c.Query("user_id")
+	if userID == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "user_id is required"})
+	}
+
+	days := c.QueryInt("days", 7) // Default to 7 days
+	endDate := time.Now()
+	var startDate time.Time
+
+	if days > 0 {
+		startDate = endDate.AddDate(0, 0, -days)
+	}
+	// If days == 0 or negative, startDate remains zero (all time)
+
+	stats, err := services.GetTrainingStats(h.DB, userID, startDate, endDate)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get stats"})
+	}
+
+	return c.JSON(stats)
 }

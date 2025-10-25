@@ -1,0 +1,15 @@
+{
+	"folders": [
+		{
+			"path": "../.."
+		},
+		{
+			"path": "../../../OmahaHandCoach"
+		}
+	],
+	"settings": {
+		"workbench.preferredLightColorTheme": "Synthwave 80's - Mutagen Ooze",
+		"workbench.iconTheme": "material-icon-theme",
+		"workbench.sideBar.location": "left"
+	}
+}
